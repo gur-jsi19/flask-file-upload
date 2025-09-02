@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Flask File Upload{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="upload-container">
+            <!-- Welcome Header -->
+            <div class="text-center mb-4">
+                <h1 class="display-4">📁 File Upload Service</h1>
+                <p class="lead text-muted">
+                    Securely upload and manage your files with ease
+                </p>
+            </div>
+
+            <!-- Features Section -->
+            <div class="row text-center mb-4">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <i class="text-primary" style="font-size: 2rem;">🔒</i>
+                        <h5 class="mt-2">Secure</h5>
+                        <small class="text-muted">Files are validated and securely stored</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <i class="text-success" style="font-size: 2rem;">⚡</i>
+                        <h5 class="mt-2">Fast</h5>
+                        <small class="text-muted">Quick upload processing</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <i class="text-info" style="font-size: 2rem;">📱</i>
+                        <h5 class="mt-2">Responsive</h5>
+                        <small class="text-muted">Works on all devices</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="text-center mb-4">
+                <a href="{{ url_for('upload_file') }}" class="btn btn-primary btn-lg me-3">
+                    📤 Upload Files
+                </a>
+                <a href="{{ url_for('view_files') }}" class="btn btn-outline-secondary btn-lg">
+                    📁 Manage Files
+                </a>
+            </div>
+
+            <!-- Recent Files Section -->
+            {% if recent_files %}
+            <div class="mt-5">
+                <h4>📋 Recent Uploads</h4>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Size</th>
+                                <th>Upload Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in recent_files %}
+                            <tr>
+                                <td>
+                                    <span class="me-2">
+                                        {% if file.file_type %}
+                                            {% if 'image' in file.file_type %}🖼️
+                                            {% elif 'pdf' in file.file_type %}📑
+                                            {% elif 'text' in file.file_type %}📄
+                                            {% elif 'word' in file.file_type or 'document' in file.file_type %}📝
+                                            {% else %}📎{% endif %}
+                                        {% else %}📎{% endif %}
+                                    </span>
+                                    {{ file.original_filename }}
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ file.get_file_size_formatted() }}</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ file.upload_date.strftime('%m/%d %H:%M') }}</small>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('download_file', file_id=file.id) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        ⬇️
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center mt-3">
+                    <a href="{{ url_for('view_files') }}" class="btn btn-outline-secondary">
+                        View All Files →
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Supported File Types -->
+            <div class="mt-4">
+                <h5>Supported File Types:</h5>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <span class="badge bg-secondary">📄 TXT</span>
+                    <span class="badge bg-secondary">📑 PDF</span>
+                    <span class="badge bg-secondary">🖼️ PNG</span>
+                    <span class="badge bg-secondary">🖼️ JPG</span>
+                    <span class="badge bg-secondary">🖼️ JPEG</span>
+                    <span class="badge bg-secondary">🖼️ GIF</span>
+                    <span class="badge bg-secondary">📝 DOC</span>
+                    <span class="badge bg-secondary">📝 DOCX</span>
+                </div>
+                <small class="text-muted d-block mt-2">
+                    Maximum file size: 16MB
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

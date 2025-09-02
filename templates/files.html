@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Files - Flask File Upload{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="upload-container">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2>📁 File Management</h2>
+                    <p class="text-muted">View, download, and manage your uploaded files</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('upload_file') }}" class="btn btn-primary">
+                        ➕ Upload New File
+                    </a>
+                </div>
+            </div>
+
+            <!-- File Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-primary">{{ files|length }}</h3>
+                            <p class="card-text">Total Files</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-success">
+                                {% set total_size = files|sum(attribute='file_size') %}
+                                {% if total_size > 1048576 %}
+                                    {{ "%.1f"|format(total_size / 1048576) }} MB
+                                {% elif total_size > 1024 %}
+                                    {{ "%.1f"|format(total_size / 1024) }} KB
+                                {% else %}
+                                    {{ total_size }} B
+                                {% endif %}
+                            </h3>
+                            <p class="card-text">Total Storage</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-info">
+                                {% if files %}
+                                    {{ files[0].upload_date.strftime('%m/%d') }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </h3>
+                            <p class="card-text">Last Upload</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Files List -->
+            {% if files %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>📎 File Name</th>
+                                <th>📏 Size</th>
+                                <th>🗂️ Type</th>
+                                <th>📅 Upload Date</th>
+                                <th>⚡ Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in files %}
+                            <tr>
+                                <!-- File Name with Icon -->
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <span class="me-2">
+                                            {% if file.file_type %}
+                                                {% if 'image' in file.file_type %}
+                                                    🖼️
+                                                {% elif 'pdf' in file.file_type %}
+                                                    📑
+                                                {% elif 'text' in file.file_type %}
+                                                    📄
+                                                {% elif 'word' in file.file_type or 'document' in file.file_type %}
+                                                    📝
+                                                {% else %}
+                                                    📎
+                                                {% endif %}
+                                            {% else %}
+                                                📎
+                                            {% endif %}
+                                        </span>
+                                        <div>
+                                            <strong>{{ file.original_filename }}</strong>
+                                            {% if file.original_filename != file.stored_filename %}
+                                                <br><small class="text-muted">Stored as: {{ file.stored_filename }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </td>
+                                
+                                <!-- File Size -->
+                                <td>
+                                    <span class="badge bg-light text-dark">
+                                        {{ file.get_file_size_formatted() }}
+                                    </span>
+                                </td>
+                                
+                                <!-- File Type -->
+                                <td>
+                                    <small class="text-muted">
+                                        {{ file.file_type or 'Unknown' }}
+                                    </small>
+                                </td>
+                                
+                                <!-- Upload Date -->
+                                <td>
+                                    <small>
+                                        {{ file.upload_date.strftime('%Y-%m-%d %H:%M') }}
+                                    </small>
+                                </td>
+                                
+                                <!-- Actions -->
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <!-- Download Button -->
+                                        <a href="{{ url_for('download_file', file_id=file.id) }}" 
+                                           class="btn btn-outline-primary" 
+                                           title="Download file">
+                                            ⬇️ Download
+                                        </a>
+                                        
+                                        <!-- Delete Button -->
+                                        <button type="button" 
+                                                class="btn btn-outline-danger" 
+                                                onclick="deleteFile({{ file.id }}, '{{ file.original_filename }}')"
+                                                title="Delete file">
+                                            🗑️ Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <!-- No Files Message -->
+                <div class="text-center py-5">
+                    <div class="mb-3">
+                        <i style="font-size: 4rem; color: #6c757d;">📂</i>
+                    </div>
+                    <h4 class="text-muted">No files uploaded yet</h4>
+                    <p class="text-muted mb-4">Start by uploading your first file!</p>
+                    <a href="{{ url_for('upload_file') }}" class="btn btn-primary">
+                        Upload Your First File 📤
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🗑️ Delete File</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong id="deleteFileName"></strong>?</p>
+                <p class="text-danger"><small>⚠️ This action cannot be undone.</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">Delete File</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Delete file function with confirmation
+function deleteFile(fileId, fileName) {
+    // Set the filename in the modal
+    document.getElementById('deleteFileName').textContent = fileName;
+    
+    // Set the form action to the delete route
+    document.getElementById('deleteForm').action = '/delete/' + fileId;
+    
+    // Show the confirmation modal
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    deleteModal.show();
+}
+
+// Auto-hide flash messages after 5 seconds
+setTimeout(function() {
+    const alerts = document.querySelectorAll('.alert');
+    alerts.forEach(function(alert) {
+        const bsAlert = new bootstrap.Alert(alert);
+        bsAlert.close();
+    });
+}, 5000);
+</script>
+{% endblock %}
